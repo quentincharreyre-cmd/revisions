@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Révisions</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Révisions">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#101A2C">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url("fonts/bricolage.woff2") format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url("fonts/instrument.woff2") format("woff2");font-weight:400 700;font-display:swap}
+/* Un écran de téléphone, une colonne. Motif récurrent : la barre segmentée (acquis / en cours / non vu),
+   calquée sur la décomposition d'un remboursement. Chaque partie A–E a sa teinte. */
+:root{
+  --bg:#E6EBF1; --surface:#FFFFFF; --surface-2:#F2F5F9; --ink:#101A2C; --muted:#5A6779; --line:#D8DEE7;
+  --accent:#2F4BE0; --on-accent:#FFFFFF;
+  --ok:#17946A; --warn:#C98209; --bad:#D2433B;
+  --pa:#2F4BE0; --pb:#0B8A85; --pc:#DB5527; --pd:#8443D2; --pe:#55627A; --pf:#B23A6E; --pg:#2E7D4F;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#090E17; --surface:#141C2A; --surface-2:#1B2535; --ink:#EDF1F7; --muted:#98A5B8; --line:#293446;
+    --accent:#7F95FF; --on-accent:#0B1020;
+    --ok:#45C592; --warn:#EFB04C; --bad:#F0776F;
+    --pa:#7F95FF; --pb:#3FC6BE; --pc:#FF8B5E; --pd:#BA8DFF; --pe:#9AA7BA; --pf:#F27FB0; --pg:#6FD39A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#090E17; --surface:#141C2A; --surface-2:#1B2535; --ink:#EDF1F7; --muted:#98A5B8; --line:#293446;
+  --accent:#7F95FF; --on-accent:#0B1020;
+  --ok:#45C592; --warn:#EFB04C; --bad:#F0776F;
+  --pa:#7F95FF; --pb:#3FC6BE; --pc:#FF8B5E; --pd:#BA8DFF; --pe:#9AA7BA; --pf:#F27FB0; --pg:#6FD39A;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  display:flex;justify-content:center;align-items:center}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+
+.phone{width:100%;max-width:420px;height:100%;background:var(--surface-2);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media (min-width:520px) and (min-height:700px){
+  .phone{height:min(840px,calc(100% - 40px));border-radius:34px;border:1px solid var(--line);
+    box-shadow:0 30px 60px -30px rgba(16,26,44,.45)}
+}
+.screen{flex:1;overflow-y:auto;padding:20px 16px 24px;display:flex;flex-direction:column;gap:18px}
+.screen>*{flex:none}
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--line)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 11px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.nav button[aria-current="page"]{color:var(--accent)}
+.nav svg{width:22px;height:22px}
+
+.top{display:flex;align-items:center;gap:10px}
+.back{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.back svg{width:18px;height:18px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hero h1{font-size:40px;font-weight:800;line-height:1}
+.hero p{color:var(--muted);margin-top:6px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.sub{color:var(--muted);font-size:13px}
+
+.seg{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px}
+.seg i{display:block;height:100%}
+.seg .s-ok{background:var(--ok)} .seg .s-cours{background:var(--warn)} .seg .s-non{background:var(--line)}
+.seg.thin{height:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted)}
+.legend b{color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+
+.resume{background:var(--ink);color:var(--surface);border-radius:var(--r);padding:16px;display:flex;align-items:center;gap:14px;width:100%}
+.resume small{display:block;font-size:12px;opacity:.7;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.resume strong{font-family:var(--display);font-size:18px;line-height:1.2;display:block;margin-top:2px}
+.resume .go{width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.resume .go svg{width:18px;height:18px}
+
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.quick button{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px;display:flex;flex-direction:column;gap:8px;font-weight:600;font-size:13px;line-height:1.25}
+.quick svg{width:20px;height:20px;color:var(--accent)}
+
+.part{display:flex;gap:14px;align-items:center;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.letter{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:none;
+  font-family:var(--display);font-weight:800;font-size:22px;color:var(--surface);background:var(--hue)}
+.part h3{font-size:16.5px;font-weight:700;line-height:1.2}
+.part .meta{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.chev{width:16px;height:16px;color:var(--muted);flex:none}
+
+.banner{border-radius:var(--r);padding:18px 16px;background:var(--hue);color:var(--surface)}
+.banner .big{font-family:var(--display);font-weight:800;font-size:56px;line-height:.9;opacity:.35}
+.banner h2{font-size:24px;font-weight:800;line-height:1.1;margin-top:6px}
+.banner p{opacity:.85;font-size:13px;margin-top:6px}
+
+.chap{display:flex;gap:12px;align-items:center;width:100%;padding:13px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.chap .n{font-family:var(--display);font-weight:700;font-size:14px;color:var(--hue);width:30px;flex:none}
+.chap .t{font-weight:600;line-height:1.25}
+.chap.vide .t{color:var(--muted)}
+.pill{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{border-color:transparent;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.cours{border-color:transparent;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{flex:1;text-align:center;padding:8px 6px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--surface)}
+
+.ph{border:1.5px dashed var(--line);border-radius:14px;padding:14px;color:var(--muted);font-size:13.5px;background:var(--surface)}
+.ph b{display:block;color:var(--ink);font-family:var(--display);font-size:15px;margin-bottom:4px}
+
+/* fiche de cours */
+.essentiel{background:var(--ink);color:var(--surface);border-radius:var(--r);padding:16px}
+.essentiel h3{font-size:15px;margin-bottom:8px}
+.essentiel ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.cours{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.cours h3{font-size:17px;font-weight:700;color:var(--hue)}
+.cours ul,.cours ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px}
+.cours .tw{overflow-x:auto;margin:0 -4px}
+.cours table{border-collapse:collapse;width:100%;font-size:13px}
+.cours th,.cours td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+.cours th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.cours td:not(:first-child){font-variant-numeric:tabular-nums}
+.note{background:var(--surface-2);border-left:4px solid var(--hue,var(--accent));border-radius:0 10px 10px 0;padding:10px 12px;font-size:13.5px}
+.verif{border:1.5px dashed var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.tagv{display:inline-block;font-size:11.5px;font-weight:700;color:var(--warn);border:1px dashed var(--warn);border-radius:99px;padding:2px 9px}
+
+.flip{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.flip .r{font-weight:600}
+.flip .v{font-family:var(--display);font-weight:800;font-size:20px;color:var(--hue);line-height:1.2}
+.flip .hint{font-size:12.5px;color:var(--muted)}
+
+.btn{display:block;width:100%;text-align:center;padding:14px;border-radius:14px;font-weight:700;background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--surface);color:var(--bad);border:1px solid var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+
+.qhead{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--muted)}
+.question{font-family:var(--display);font-size:20px;font-weight:700;line-height:1.25}
+.opt{display:flex;gap:12px;align-items:center;width:100%;padding:13px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);font-weight:500}
+.opt .k{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--surface-2);flex:none}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.opt.good .k{background:var(--ok);color:var(--surface)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.opt.wrong .k{background:var(--bad);color:var(--surface)}
+.explain{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 14px;font-size:13.5px;color:var(--muted)}
+.explain b{color:var(--ink)}
+
+.score{text-align:center;padding:26px 16px}
+.score .v{font-family:var(--display);font-weight:800;font-size:76px;line-height:1}
+.score .v small{font-size:28px;color:var(--muted);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat .v{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1}
+.stat .l{font-size:12px;color:var(--muted)}
+.mode{display:flex;gap:14px;align-items:center;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.mode .ic{width:42px;height:42px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;flex:none;color:var(--accent)}
+.mode .ic svg{width:21px;height:21px}
+.mode h3{font-size:16px;font-weight:700}
+.mode p{font-size:12.5px;color:var(--muted)}
+.week{display:flex;gap:6px}
+.week span{flex:1;text-align:center;font-size:11.5px;font-weight:600;color:var(--muted)}
+.week i{display:block;height:34px;border-radius:9px;background:var(--line);margin-bottom:4px}
+.week .on i{background:var(--ok)}
+
+.check{display:flex;gap:12px;align-items:center;width:100%;padding:11px 12px;border-radius:12px;background:var(--surface);border:1.5px solid var(--line)}
+.check .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:var(--on-accent)}
+.check .box svg{width:14px;height:14px;opacity:0}
+.check[aria-checked="true"]{border-color:var(--accent)}
+.check[aria-checked="true"] .box{background:var(--accent);border-color:var(--accent)}
+.check[aria-checked="true"] .box svg{opacity:1}
+.check .t{font-weight:600;line-height:1.25}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.selbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.selbtns button{text-align:center;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:13.5px}
+.selbtns button[disabled]{opacity:.45;cursor:default}
+.chips button{padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:13.5px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rev{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.rev .q{font-weight:600}
+.rev .a{color:var(--ok);font-weight:600}
+.rev .x{color:var(--bad);text-decoration:line-through}
+.rev .e{color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){ .screen>*{animation:in .2s ease both} @keyframes in{from{transform:translateY(6px)}to{transform:none}} }
+</style>
+</head>
+<body>
+<div class="phone">
+  <main class="screen" id="screen"></main>
+  <nav class="nav" id="nav" aria-label="Navigation principale">
+    <button data-go="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+    <button data-go="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg>Quiz</button>
+    <button data-go="progression"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Progression</button>
+  </nav>
+</div>
+
+<script src="data/a.js"></script>
+<script src="data/b.js"></script>
+<script src="data/c.js"></script>
+<script src="data/d.js"></script>
+<script src="data/e.js"></script>
+<script src="data/f.js"></script>
+<script src="data/g.js"></script>
+<script>
+"use strict";
+const CONTENU = window.CONTENU || {};
+const PARTS = [
+  {id:"a", titre:"Fondamentaux de l'assurance", sous:"Le contrat, ses règles, sa vie", ch:[
+    "Définition et acteurs","Éléments caractéristiques et ratio combiné","Principes fondamentaux","Distribution de l'assurance",
+    "Catégories d'assurance","Cadre juridique et formation du contrat","Obligations et fausse déclaration","Cotisation et impayés","Fin du contrat et résiliations"]},
+  {id:"b", titre:"Système de santé et remboursement", sous:"Régimes, vocabulaire, calculs", ch:[
+    "Régimes obligatoires et complémentaires","Mutuelle d'entreprise, dispenses, fonction publique","Vocabulaire du remboursement",
+    "Bases de remboursement à connaître","Méthode de calcul","Exercices chiffrés"]},
+  {id:"c", titre:"Garanties santé", sous:"Les 4 niveaux, poste par poste", ch:[
+    "Soins courants","Médicaments","Médecine douce et naissance","Optique","Audiologie","Dentaire","Hospitalisation",
+    "Hospitalisation confort","Réseau de soins","Assistance et services","Travailleur frontalier"]},
+  {id:"d", titre:"Méthode de vente", sous:"Découverte, rendez-vous, phoning", ch:[
+    "Découverte santé (GuideDeck)","Premier rendez-vous (R1)","Second rendez-vous, argumentation, objections","Phoning et recommandations"]},
+  {id:"e", titre:"Environnement interne", sous:"Organisation, outils, qualité", ch:[
+    "Organisation du réseau","Outils et règles de saisie","Devis : NEO, SMART et EDITO","REFCO et démarche qualité"]},
+  {id:"f", titre:"Prévoyance", sous:"Arrêt de travail, invalidité, décès", ch:[
+    "Les piliers de la prévoyance","L'arrêt de travail","L'invalidité","Le décès","Aborder la prévoyance et nos offres"]},
+  {id:"g", titre:"Les offres de prévoyance", sous:"GAV, décès, obsèques, téléassistance", ch:[
+    "GAV : le risque et le contrat","GAV : indemnisation, assistance, souscription","Temporaire décès : les garanties","Temporaire décès : santé, rente éducation, vente","L'assurance obsèques","La téléassistance"]}
+];
+const CHAPS = []; PARTS.forEach(p=>p.ch.forEach((t,i)=>CHAPS.push({id:p.id+(i+1), pid:p.id, n:i+1, titre:t})));
+const chap = id => CHAPS.find(c=>c.id===id);
+const nomCh = c => c.pid.toUpperCase()+c.n+" · "+c.titre;
+const aQcm = id => !!(CONTENU[id] && CONTENU[id].qcm && CONTENU[id].qcm.length);
+
+/* ---------- Sauvegarde sur le téléphone ---------- */
+const CLE = "revisions-v1";
+let S = {q:{}, err:[], ch:{}, jours:[], dernier:null, n:0, ok:0};
+try{ const brut = localStorage.getItem(CLE); if(brut) S = Object.assign(S, JSON.parse(brut)); }catch(e){}
+function sauver(){ try{ localStorage.setItem(CLE, JSON.stringify(S)); }catch(e){} }
+const jour = d => { d = d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const etatCh = id => S.ch[id] || (S.ch[id] = {vu:false, acquis:false, best:null, hist:[]});
+function etat(id){ const c = S.ch[id]; if(!c) return "non"; if(c.acquis || (c.best!==null && c.best>=80)) return "ok"; return (c.vu || c.hist.length) ? "cours" : "non"; }
+const LIB = {ok:"Acquis", cours:"En cours", non:"Non vu"};
+function compte(liste){ const c={ok:0,cours:0,non:0}; liste.forEach(x=>c[etat(x.id)]++); return c; }
+function serie(){ let n=0; const d=new Date(); if(!S.jours.includes(jour(d))) d.setDate(d.getDate()-1);
+  while(S.jours.includes(jour(d))){ n++; d.setDate(d.getDate()-1); } return n; }
+
+/* ---------- Questions ---------- */
+function banque(ids){ const out=[]; ids.forEach(id=>{ if(aQcm(id)) CONTENU[id].qcm.forEach((q,i)=>out.push({id:id+"-"+i, cid:id, q:q.q, o:q.o, e:q.e, calc:!!q.calc, v:!!q.v})); }); return out; }
+const toutes = () => banque(CHAPS.map(c=>c.id));
+function melange(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let Q = null;      // quiz en cours
+let R = null;      // réglage en cours
+let onglet = "fiche", vues_cartes = {}, confirmeRaz = false;
+
+function lancer(titre, retour, pool, n, opts){
+  opts = opts||{};
+  const liste = melange(pool).slice(0, n||pool.length).map(q=>({id:q.id, cid:q.cid, q:q.q, e:q.e, v:q.v,
+    opts: melange(q.o.map((t,i)=>({t, ok:i===0}))) }));
+  Q = {titre, retour, liste, i:0, choix:null, rep:[], exam:!!opts.exam, chapitre:opts.chapitre||null, source:{titre, retour, pool, n, opts}};
+  aller("question");
+}
+function repondre(k){
+  const q = Q.liste[Q.i], bon = q.opts[k].ok;
+  Q.choix = k; Q.rep[Q.i] = {k, bon};
+  const st = S.q[q.id] || (S.q[q.id] = {ok:0, ko:0}); bon ? st.ok++ : st.ko++;
+  S.n++; if(bon) S.ok++;
+  const pos = S.err.indexOf(q.id);
+  if(bon){ if(pos>=0) S.err.splice(pos,1); } else if(pos<0) S.err.push(q.id);
+  const j = jour(); if(!S.jours.includes(j)) S.jours.push(j);
+  sauver();
+}
+function terminer(){
+  const bons = Q.rep.filter(r=>r.bon).length, n = Q.liste.length;
+  if(Q.chapitre){ const c = etatCh(Q.chapitre), pct = Math.round(100*bons/n);
+    c.hist.unshift({d:jour(), s:bons, n}); c.hist = c.hist.slice(0,10);
+    if(c.best===null || pct>c.best) c.best = pct; sauver(); }
+  aller("resultat");
+}
+
+/* ---------- Petits morceaux d'interface ---------- */
+function seg(c,thin){ return `<div class="seg${thin?" thin":""}" role="img" aria-label="${c.ok} acquis, ${c.cours} en cours, ${c.non} non vus">`+
+  (c.ok?`<i class="s-ok" style="flex:${c.ok}"></i>`:"")+(c.cours?`<i class="s-cours" style="flex:${c.cours}"></i>`:"")+(c.non?`<i class="s-non" style="flex:${c.non}"></i>`:"")+`</div>`; }
+const chev=`<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`;
+const coche=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>`;
+const backBtn=to=>`<button class="back" data-go="${to}" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+const ic={
+  eclair:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>`,
+  erreur:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>`,
+  calcul:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 13h.01M12 13h.01M15 13h.01M9 17h.01M12 17h.01M15 17h.01"/></svg>`,
+  livre:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h9a4 4 0 0 1 4 4v12H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>`,
+  examen:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9 3h6"/></svg>`,
+  regle:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>`
+};
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const pluriel = (n,mot) => n+" "+mot+(n>1?"s":"");
+
+function blocRaz(vue){
+  return confirmeRaz===vue
+    ? `<section class="card stack"><p style="font-weight:600">Effacer toute la progression ? Scores, erreurs, chapitres acquis et série de jours seront perdus.</p>
+        <button class="btn danger" data-raz="oui">Oui, tout effacer</button><button class="btn ghost" data-raz="non">Annuler</button></section>`
+    : `<button class="btn ghost" data-raz="demande">Remettre la progression à zéro</button>`;
+}
+
+/* ---------- Écrans ---------- */
+const vues = {
+  accueil(){
+    const g = compte(CHAPS), total = CHAPS.length;
+    const d = S.dernier && chap(S.dernier) ? chap(S.dernier) : CHAPS.find(c=>aQcm(c.id));
+    return `
+    <header class="hero"><h1>Révisions</h1><p>Assurance de personnes · ${total} chapitres</p></header>
+    ${d?`<button class="resume" data-go="chapitre-${d.id}"><span class="grow"><small>${S.dernier?"Reprendre":"Commencer"}</small><strong>${nomCh(d)}</strong></span>
+      <span class="go"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg></span></button>`:""}
+    <section class="card stack"><div class="row"><h2 class="grow" style="font-size:17px">Où j'en suis</h2><span class="num" style="font-weight:700">${g.ok} / ${total}</span></div>
+      ${seg(g)}
+      <div class="legend"><span><span class="dot" style="background:var(--ok)"></span><b class="num">${g.ok}</b> acquis</span>
+        <span><span class="dot" style="background:var(--warn)"></span><b class="num">${g.cours}</b> en cours</span>
+        <span><span class="dot" style="background:var(--line)"></span><b class="num">${g.non}</b> non vus</span></div></section>
+    <div class="quick">
+      <button data-mode="eclair" data-back="accueil">${ic.eclair}Quiz éclair</button>
+      <button data-mode="erreurs" data-back="accueil">${ic.erreur}Mes erreurs</button>
+      <button data-mode="calculs" data-back="accueil">${ic.calcul}Calculs</button>
+    </div>
+    <section class="stack"><p class="eyebrow">Les 7 parties</p>
+      ${PARTS.map(p=>{ const l=CHAPS.filter(c=>c.pid===p.id), c=compte(l), pret=l.filter(x=>aQcm(x.id)).length;
+        return `<button class="part" style="--hue:var(--p${p.id})" data-go="partie-${p.id}">
+        <span class="letter">${p.id.toUpperCase()}</span>
+        <span class="grow"><h3>${p.titre}</h3><p class="meta">${pluriel(l.length,"chapitre")} · ${pret?c.ok+" acquis":"à venir"}</p>${seg(c,true)}</span>${chev}</button>`}).join("")}
+    </section>
+    <section class="stack"><p class="eyebrow">Phase de test</p>${blocRaz("accueil")}</section>`;
+  },
+
+  partie(id){
+    const p = PARTS.find(x=>x.id===id), l = CHAPS.filter(c=>c.pid===id), c = compte(l), prets = l.filter(x=>aQcm(x.id));
+    return `<div class="top">${backBtn("accueil")}<p class="eyebrow">Partie ${id.toUpperCase()}</p></div>
+    <header class="banner" style="--hue:var(--p${id})"><div class="big">${id.toUpperCase()}</div><h2>${p.titre}</h2><p>${p.sous} · ${pluriel(l.length,"chapitre")} · ${c.ok} acquis</p></header>
+    ${prets.length?`<button class="btn" data-mode="partie" data-part="${id}" data-back="partie-${id}">Quiz sur toute la partie</button>`
+      :`<div class="ph"><b>Contenu à venir</b>Les fiches et les questions de cette partie ne sont pas encore rédigées.</div>`}
+    <section class="stack" style="--hue:var(--p${id})">
+      ${l.map(x=>{ const e=etat(x.id), pret=aQcm(x.id); return `<button class="chap${pret?"":" vide"}" data-go="chapitre-${x.id}">
+        <span class="n">${id.toUpperCase()}${x.n}</span><span class="t grow">${x.titre}</span><span class="pill ${pret?e:""}">${pret?LIB[e]:"À venir"}</span></button>`}).join("")}
+    </section>`;
+  },
+
+  chapitre(cid){
+    const x = chap(cid), d = CONTENU[cid], e = etat(cid);
+    const tete = `<div class="top">${backBtn("partie-"+x.pid)}<p class="eyebrow grow">Chapitre ${x.pid.toUpperCase()}${x.n}</p>${d?`<span class="pill ${e}">${LIB[e]}</span>`:""}</div>
+    <h2 style="font-size:27px;font-weight:800;line-height:1.1">${x.titre}</h2>`;
+    if(!d) return tete+`<div class="ph"><b>Contenu à venir</b>La fiche, les chiffres clés et le QCM de ce chapitre ne sont pas encore rédigés.</div>`;
+    const st = etatCh(cid);
+    let corps;
+    if(onglet==="fiche") corps = `
+      <section class="essentiel"><h3>L'essentiel</h3><ol>${d.essentiel.map(t=>`<li>${t}</li>`).join("")}</ol></section>
+      ${d.sections.map(s=>`<section class="cours"><h3>${s.t}</h3>${s.h.replace(/<table>/g,'<div class="tw"><table>').replace(/<\/table>/g,"</table></div>")}</section>`).join("")}`;
+    else if(onglet==="chiffres") corps = `<p class="sub">Toucher une carte pour afficher la réponse.</p>`+
+      d.chiffres.map((c,i)=>{ const o=vues_cartes[cid+"-"+i]; return `<button class="flip" data-carte="${cid}-${i}" aria-expanded="${!!o}">
+        <span class="r">${c[0]}</span>${o?`<span class="v">${c[1]}</span>`:`<span class="hint">Afficher la réponse</span>`}</button>`}).join("");
+    else corps = `
+      <div class="stats"><div class="stat"><div class="v num">${d.qcm.length}</div><div class="l">questions</div></div>
+        <div class="stat"><div class="v num">${st.best===null?"–":st.best+" %"}</div><div class="l">meilleur score</div></div>
+        <div class="stat"><div class="v num">${st.hist.length}</div><div class="l">${st.hist.length>1?"tentatives":"tentative"}</div></div></div>
+      ${st.hist.length?`<section class="card stack"><h3 style="font-size:16px">Dernières tentatives</h3>${st.hist.map(h=>`<div class="row"><span class="grow sub">${h.d.split("-").reverse().join("/")}</span><b class="num">${h.s} / ${h.n}</b></div>`).join("")}</section>`
+        :`<div class="ph"><b>Aucune tentative</b>Le score du QCM de ce chapitre s'affichera ici. À partir de 80 %, le chapitre passe en « acquis ».</div>`}`;
+    return tete+`
+    <div class="tabs" role="tablist">${[["fiche","Fiche"],["chiffres","Chiffres clés"],["scores","Scores"]].map(([k,l])=>`<button role="tab" aria-selected="${onglet===k}" data-tab="${k}">${l}</button>`).join("")}</div>
+    <div class="stack" style="--hue:var(--p${x.pid});gap:14px">${corps}</div>
+    <button class="btn" data-mode="chapitre" data-ch="${cid}" data-back="chapitre-${cid}">Lancer le QCM (${pluriel(d.qcm.length,"question")})</button>
+    <button class="btn ghost" data-acquis="${cid}">${st.acquis?"Retirer « acquis »":"Marquer comme acquis"}</button>`;
+  },
+
+  reglage(){
+    const pool = banque([...R.sel]), dispo = CHAPS.filter(c=>aQcm(c.id));
+    const tailles = [10,20,40,0];
+    return `<div class="top">${backBtn(R.retour)}<p class="eyebrow">Réglage du quiz</p></div>
+    <h2 style="font-size:27px;font-weight:800;line-height:1.1">Quiz éclair</h2>
+    <section class="stack"><p class="eyebrow">Nombre de questions</p>
+      <div class="chips">${tailles.map(n=>`<button aria-pressed="${R.n===n}" data-taille="${n}">${n||"Toutes"}</button>`).join("")}</div></section>
+    <section class="stack"><div class="row"><p class="eyebrow grow">Chapitres</p><span class="sub num">${R.sel.size} / ${dispo.length} cochés</span></div>
+      <div class="selbtns"><button data-tout="cocher" ${R.sel.size===dispo.length?"disabled":""}>Tout cocher</button><button data-tout="decocher" ${R.sel.size?"":"disabled"}>Tout décocher</button></div>
+      ${PARTS.map(p=>{ const l=dispo.filter(c=>c.pid===p.id); if(!l.length) return "";
+        const tous = l.every(c=>R.sel.has(c.id));
+        return `<div class="row" style="margin-top:6px"><p class="sub grow" style="font-weight:700;color:var(--p${p.id})">${p.id.toUpperCase()} · ${p.titre}</p><button class="sub" style="font-weight:700;color:var(--accent)" data-partsel="${p.id}">${tous?"Décocher la partie":"Cocher la partie"}</button></div>`+
+        l.map(c=>`<button class="check" role="checkbox" aria-checked="${R.sel.has(c.id)}" data-coche="${c.id}"><span class="box">${coche}</span><span class="t grow">${c.pid.toUpperCase()}${c.n} · ${c.titre}</span><span class="sub num">${CONTENU[c.id].qcm.length}</span></button>`).join("")}).join("")}
+    </section>
+    <button class="btn" data-demarrer="1" ${pool.length?"":"disabled"}>${pool.length?`Démarrer (${pluriel(R.n?Math.min(R.n,pool.length):pool.length,"question")})`:"Cocher au moins un chapitre"}</button>`;
+  },
+
+  question(){
+    const q = Q.liste[Q.i], n = Q.liste.length, rep = Q.choix!==null, lettres = ["A","B","C","D","E"];
+    const bons = Q.rep.filter(r=>r&&r.bon).length, c = chap(q.cid);
+    const bonne = q.opts.findIndex(o=>o.ok);
+    return `<div class="top">${backBtn(Q.retour)}<p class="eyebrow grow">${esc(Q.titre)}</p></div>
+    <div class="stack"><div class="qhead"><span>Question <span class="num">${Q.i+1}</span> sur <span class="num">${n}</span></span>
+      ${Q.exam?`<span>Examen blanc</span>`:`<span class="num">${pluriel(bons,"bonne")}</span>`}</div>
+      <div class="seg thin"><i class="s-ok" style="flex:${Q.i+(rep?1:0)||0.001}"></i><i class="s-non" style="flex:${n-Q.i-(rep?1:0)||0.001}"></i></div></div>
+    <p class="sub">${c.pid.toUpperCase()}${c.n} · ${c.titre}</p>
+    <p class="question">${q.q}</p>
+    ${q.v?`<span class="tagv">À vérifier avec le formateur</span>`:""}
+    <div class="stack">${q.opts.map((o,i)=>{ let cl=""; if(rep){ if(o.ok) cl=" good"; else if(i===Q.choix) cl=" wrong"; }
+      return `<button class="opt${cl}" data-rep="${i}" ${rep?"disabled":""}><span class="k">${lettres[i]}</span><span class="grow">${o.t}</span></button>`}).join("")}</div>
+    ${rep?`<div class="explain"><b>${Q.choix===bonne?"Bonne réponse.":"Raté, c'était la "+lettres[bonne]+"."}</b> ${q.e}</div>
+      <button class="btn" data-next="1">${Q.i+1<n?"Question suivante":"Voir mon score"}</button>`:""}`;
+  },
+
+  resultat(){
+    const n = Q.liste.length, bons = Q.rep.filter(r=>r.bon).length, pct = Math.round(100*bons/n);
+    const rates = Q.liste.map((q,i)=>({q, r:Q.rep[i]})).filter(x=>!x.r.bon);
+    const mot = pct===100?"Sans faute.":pct>=80?"Solide.":pct>=50?"En bonne voie, quelques points à revoir.":"À retravailler avec les fiches.";
+    return `<div class="top">${backBtn(Q.retour)}<p class="eyebrow">${esc(Q.titre)}</p></div>
+    <section class="card score"><p class="eyebrow">Score</p><div class="v num">${bons}<small> / ${n}</small></div>
+      <p class="sub" style="margin-top:6px">${pct} % · ${mot}</p></section>
+    ${rates.length?`<section class="stack"><p class="eyebrow">${pluriel(rates.length,"question")} à revoir</p>
+      ${rates.map(x=>`<div class="rev"><span class="q">${x.q.q}</span><span class="x">${x.q.opts[x.r.k].t}</span><span class="a">${x.q.opts.find(o=>o.ok).t}</span><span class="e">${x.q.e}</span>
+        <button class="sub" style="font-weight:700;color:var(--accent)" data-go="chapitre-${x.q.cid}">Ouvrir la fiche ${x.q.cid.toUpperCase()}</button></div>`).join("")}</section>`:""}
+    <button class="btn" data-rejouer="1">Recommencer</button>
+    <button class="btn ghost" data-go="${Q.retour}">Terminer</button>`;
+  },
+
+  quiz(){
+    const t = toutes(), nbErr = S.err.filter(id=>t.some(q=>q.id===id)).length, nbCalc = t.filter(q=>q.calc).length;
+    const m=(mode,i,titre,d)=>`<button class="mode" data-mode="${mode}" data-back="quiz"><span class="ic">${ic[i]}</span><span class="grow"><h3>${titre}</h3><p>${d}</p></span>${chev}</button>`;
+    return `<header class="hero"><h1 style="font-size:34px">Quiz</h1><p>${pluriel(t.length,"question")} disponibles</p></header>
+    <section class="stack">
+      ${m("eclair","eclair","Quiz éclair","Choisir les chapitres et le nombre de questions")}
+      ${m("erreurs","erreur","Mes erreurs",nbErr?pluriel(nbErr,"question")+" à retravailler":"Aucune erreur en attente")}
+      ${m("calculs","calcul","Calculs de remboursement",pluriel(nbCalc,"cas chiffré")+" : régime obligatoire, complémentaire, reste à charge")}
+      ${m("examen","examen","Examen blanc","40 questions, toutes parties, correction à la fin seulement")}
+      <button class="mode" data-go="accueil"><span class="ic">${ic.livre}</span><span class="grow"><h3>Par chapitre</h3><p>Passer par les parties A à G</p></span>${chev}</button>
+    </section>`;
+  },
+
+  vide(){
+    return `<div class="top">${backBtn(Q&&Q.retour||"quiz")}<p class="eyebrow">Mes erreurs</p></div>
+    <div class="ph"><b>Aucune erreur en attente</b>Les questions ratées arrivent ici. Une bonne réponse les en fait sortir.</div>
+    <button class="btn" data-go="quiz">Choisir un autre quiz</button>`;
+  },
+
+  progression(){
+    const g = compte(CHAPS), total = CHAPS.length, pct = S.n ? Math.round(100*S.ok/S.n) : null;
+    const lundi = new Date(); lundi.setDate(lundi.getDate()-((lundi.getDay()+6)%7));
+    const sem = ["L","M","M","J","V","S","D"].map((l,i)=>{ const d=new Date(lundi); d.setDate(lundi.getDate()+i); return `<span class="${S.jours.includes(jour(d))?"on":""}"><i></i>${l}</span>`; }).join("");
+    const faibles = CHAPS.map(c=>{ let ko=0, n=0; Object.keys(S.q).forEach(k=>{ if(k.startsWith(c.id+"-")){ ko+=S.q[k].ko; n+=S.q[k].ok+S.q[k].ko; } }); return {c, ko, n}; })
+      .filter(x=>x.ko>0).sort((a,b)=>b.ko-a.ko).slice(0,5);
+    return `<header class="hero"><h1 style="font-size:34px">Progression</h1><p><span class="num">${g.ok}</span> chapitres acquis sur <span class="num">${total}</span></p></header>
+    <div class="stats"><div class="stat"><div class="v num">${serie()}</div><div class="l">jours d'affilée</div></div>
+      <div class="stat"><div class="v num">${S.n}</div><div class="l">questions faites</div></div>
+      <div class="stat"><div class="v num">${pct===null?"–":pct+" %"}</div><div class="l">de réussite</div></div></div>
+    <section class="card stack"><h2 style="font-size:17px">Cette semaine</h2><div class="week">${sem}</div></section>
+    <section class="card stack"><h2 style="font-size:17px">Par partie</h2>
+      ${PARTS.map(p=>{ const l=CHAPS.filter(c=>c.pid===p.id), c=compte(l); return `<button class="stack" style="gap:6px;width:100%" data-go="partie-${p.id}"><span class="row"><b style="color:var(--p${p.id});font-family:var(--display);width:18px">${p.id.toUpperCase()}</b><span class="grow" style="font-weight:600">${p.titre}</span><span class="num sub">${c.ok}/${l.length}</span></span>${seg(c,true)}</button>`}).join("")}
+    </section>
+    <section class="card stack"><h2 style="font-size:17px">Points faibles</h2>
+      ${faibles.length?faibles.map(x=>`<button class="row" style="width:100%" data-go="chapitre-${x.c.id}"><span class="grow" style="font-weight:600">${nomCh(x.c)}</span><span class="sub num">${pluriel(x.ko,"erreur")}</span></button>`).join("")
+        :`<p class="sub">Les chapitres où les erreurs s'accumulent apparaîtront ici.</p>`}
+    </section>
+    ${blocRaz("progression")}`;
+  }
+};
+
+/* ---------- Navigation ---------- */
+function rendre(){
+  const h = (location.hash||"#accueil").slice(1); let html, tab = "accueil";
+  if(h.startsWith("partie-") && PARTS.some(p=>p.id===h.slice(7))) html = vues.partie(h.slice(7));
+  else if(h.startsWith("chapitre-") && chap(h.slice(9))){ const id=h.slice(9);
+    if(CONTENU[id]){ const c=etatCh(id); if(!c.vu || S.dernier!==id){ c.vu=true; S.dernier=id; sauver(); } }
+    html = vues.chapitre(id); }
+  else if(h==="reglage" && R){ html = vues.reglage(); tab="quiz"; }
+  else if(h==="question" && Q && Q.liste && Q.i<Q.liste.length){ html = vues.question(); tab="quiz"; }
+  else if(h==="resultat" && Q && Q.liste && Q.rep.filter(Boolean).length===Q.liste.length){ html = vues.resultat(); tab="quiz"; }
+  else if(h==="vide"){ html = vues.vide(); tab="quiz"; }
+  else if(h==="quiz" || h==="reglage" || h==="question" || h==="resultat"){ html = vues.quiz(); tab="quiz"; }
+  else if(h==="progression"){ html = vues.progression(); tab="progression"; }
+  else html = vues.accueil();
+  if(confirmeRaz && confirmeRaz!==h) confirmeRaz = false;
+  const s = document.getElementById("screen"), garde = s.dataset.vue===h ? s.scrollTop : 0;
+  s.innerHTML = html; s.dataset.vue = h; s.scrollTop = garde;
+  document.querySelectorAll("#nav button").forEach(b=>b.dataset.go===tab?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+}
+function aller(nom){ if(location.hash==="#"+nom) rendre(); else location.hash = nom; }
+
+function mode(b){
+  const m = b.dataset.mode, retour = b.dataset.back||"quiz", t = toutes();
+  if(m==="eclair"){ R = {retour, n:10, sel:new Set(CHAPS.filter(c=>aQcm(c.id)).map(c=>c.id))}; aller("reglage"); }
+  else if(m==="erreurs"){ const pool = t.filter(q=>S.err.includes(q.id)); if(!pool.length){ Q={retour}; aller("vide"); } else lancer("Mes erreurs", retour, pool, 20); }
+  else if(m==="calculs") lancer("Calculs de remboursement", retour, t.filter(q=>q.calc), 10);
+  else if(m==="examen") lancer("Examen blanc", retour, t, 40, {exam:true});
+  else if(m==="partie"){ const p=b.dataset.part; lancer("Partie "+p.toUpperCase(), retour, banque(CHAPS.filter(c=>c.pid===p).map(c=>c.id)), 20); }
+  else if(m==="chapitre"){ const c=chap(b.dataset.ch); lancer(nomCh(c), retour, banque([c.id]), 0, {chapitre:c.id}); }
+}
+
+document.addEventListener("click", ev=>{
+  const b = ev.target.closest("button"); if(!b || b.disabled) return;
+  const d = b.dataset;
+  if(d.tab){ onglet = d.tab; rendre(); document.getElementById("screen").scrollTop = 0; }
+  else if(d.carte){ vues_cartes[d.carte] = !vues_cartes[d.carte]; rendre(); }
+  else if(d.acquis){ const c = etatCh(d.acquis); c.acquis = !c.acquis; sauver(); rendre(); }
+  else if(d.mode) mode(b);
+  else if(d.taille!==undefined){ R.n = +d.taille; rendre(); }
+  else if(d.coche){ R.sel.has(d.coche) ? R.sel.delete(d.coche) : R.sel.add(d.coche); rendre(); }
+  else if(d.tout){ R.sel = d.tout==="cocher" ? new Set(CHAPS.filter(c=>aQcm(c.id)).map(c=>c.id)) : new Set(); rendre(); }
+  else if(d.partsel){ const l = CHAPS.filter(c=>c.pid===d.partsel && aQcm(c.id)).map(c=>c.id);
+    if(l.every(id=>R.sel.has(id))) l.forEach(id=>R.sel.delete(id)); else l.forEach(id=>R.sel.add(id)); rendre(); }
+  else if(d.demarrer){ const ids=[...R.sel], pool=banque(ids);
+    lancer(ids.length===1 ? nomCh(chap(ids[0])) : "Quiz éclair", R.retour, pool, R.n); }
+  else if(d.rep!==undefined){ repondre(+d.rep);
+    if(Q.exam){ if(Q.i+1<Q.liste.length){ Q.i++; Q.choix=null; rendre(); document.getElementById("screen").scrollTop=0; } else terminer(); }
+    else rendre(); }
+  else if(d.next){ if(Q.i+1<Q.liste.length){ Q.i++; Q.choix=null; rendre(); document.getElementById("screen").scrollTop=0; } else terminer(); }
+  else if(d.rejouer){ const s=Q.source; lancer(s.titre, s.retour, s.pool, s.n, s.opts); }
+  else if(d.raz){
+    if(d.raz==="oui"){ S = {q:{}, err:[], ch:{}, jours:[], dernier:null, n:0, ok:0}; Q = null; R = null; vues_cartes = {}; sauver(); confirmeRaz = false; }
+    else confirmeRaz = d.raz==="demande" ? ((location.hash||"#accueil").slice(1)||"accueil") : false;
+    rendre(); }
+  else if(d.go){ if(d.go.startsWith("chapitre-")) onglet = "fiche"; aller(d.go); }
+});
+window.addEventListener("hashchange", rendre);
+rendre();
+</script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
