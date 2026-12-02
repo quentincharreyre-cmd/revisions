@@ -155,6 +155,11 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;letter-spacing:-.01em}
 .opt.good .k{background:var(--ok);color:var(--surface)}
 .opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
 .opt.wrong .k{background:var(--bad);color:var(--surface)}
+.opt.pick{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.opt.pick .k{background:var(--accent);color:var(--on-accent)}
+.opt.miss{border-style:dashed}
+.multi{font-size:12.5px;font-weight:700;color:var(--muted)}
+.chrono{font-weight:700}.chrono.urg{color:var(--bad)}
 .explain{border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:12px 14px;font-size:13.5px;color:var(--muted)}
 .explain b{color:var(--ink)}
 
@@ -213,6 +218,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;letter-spacing:-.01em}
 <script src="data/e.js"></script>
 <script src="data/f.js"></script>
 <script src="data/g.js"></script>
+<script src="data/x.js"></script>
 <script>
 "use strict";
 const CONTENU = window.CONTENU || {};
@@ -256,6 +262,8 @@ function serie(){ let n=0; const d=new Date(); if(!S.jours.includes(jour(d))) d.
 /* ---------- Questions ---------- */
 function banque(ids){ const out=[]; ids.forEach(id=>{ if(aQcm(id)) CONTENU[id].qcm.forEach((q,i)=>out.push({id:id+"-"+i, cid:id, q:q.q, o:q.o, e:q.e, calc:!!q.calc, v:!!q.v})); }); return out; }
 const toutes = () => banque(CHAPS.map(c=>c.id));
+const EXAMS = window.EXAMENS || [];
+function banqueExam(x){ return x.qcm.map((q,i)=>({id:x.id+"-"+i, cid:q.c, q:q.q, o:q.o, e:q.e, nb:q.n||1})); }
 function melange(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 let Q = null;      // quiz en cours
 let R = null;      // réglage en cours
@@ -264,12 +272,14 @@ let onglet = "fiche", vues_cartes = {}, confirmeRaz = false;
 function lancer(titre, retour, pool, n, opts){
   opts = opts||{};
   const liste = melange(pool).slice(0, n||pool.length).map(q=>({id:q.id, cid:q.cid, q:q.q, e:q.e, v:q.v,
-    opts: melange(q.o.map((t,i)=>({t, ok:i===0}))) }));
-  Q = {titre, retour, liste, i:0, choix:null, rep:[], exam:!!opts.exam, chapitre:opts.chapitre||null, source:{titre, retour, pool, n, opts}};
+    opts: melange(q.o.map((t,i)=>({t, ok:i<(q.nb||1)}))) }));
+  Q = {titre, retour, liste, i:0, choix:null, rep:[], exam:!!opts.exam, chapitre:opts.chapitre||null, source:{titre, retour, pool, n, opts},
+    multi:!!opts.multi, sel:new Set(), debut:Date.now(), fin:opts.minutes ? Date.now()+opts.minutes*60000 : null};
   aller("question");
 }
 function repondre(k){
-  const q = Q.liste[Q.i], bon = q.opts[k].ok;
+  const q = Q.liste[Q.i];
+  const bon = Array.isArray(k) ? q.opts.every((o,i)=>o.ok===k.includes(i)) : q.opts[k].ok;
   Q.choix = k; Q.rep[Q.i] = {k, bon};
   const st = S.q[q.id] || (S.q[q.id] = {ok:0, ko:0}); bon ? st.ok++ : st.ko++;
   S.n++; if(bon) S.ok++;
@@ -279,12 +289,24 @@ function repondre(k){
   sauver();
 }
 function terminer(){
+  Q.duree = Math.round((Date.now()-Q.debut)/1000); Q.fin = null;
   const bons = Q.rep.filter(r=>r.bon).length, n = Q.liste.length;
   if(Q.chapitre){ const c = etatCh(Q.chapitre), pct = Math.round(100*bons/n);
     c.hist.unshift({d:jour(), s:bons, n}); c.hist = c.hist.slice(0,10);
     if(c.best===null || pct>c.best) c.best = pct; sauver(); }
   aller("resultat");
 }
+
+/* ---------- Chrono de l'examen ---------- */
+const mmss = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+setInterval(()=>{
+  if(!Q || !Q.fin || location.hash!=="#question") return;
+  const reste = Math.max(0, Math.ceil((Q.fin-Date.now())/1000)), el = document.getElementById("chrono");
+  if(el){ el.textContent = mmss(reste); el.classList.toggle("urg", reste<=300); }
+  if(reste<=0){ Q.liste.forEach((q,i)=>{ if(!Q.rep[i]) Q.rep[i] = {k:[], bon:false, vide:true}; }); terminer(); }
+}, 1000);
+const lettresDe = (q,f) => q.opts.map((o,i)=>f(o,i)?"ABCDE"[i]:null).filter(Boolean).join(", ");
+function repTexte(q,r){ if(Array.isArray(r.k)) return r.k.length ? r.k.map(i=>q.opts[i].t).join(" · ") : (r.vide?"Pas de réponse (temps écoulé)":"Pas de réponse"); return q.opts[r.k].t; }
 
 /* ---------- Petits morceaux d'interface ---------- */
 function seg(c,thin){ return `<div class="seg${thin?" thin":""}" role="img" aria-label="${c.ok} acquis, ${c.cours} en cours, ${c.non} non vus">`+
@@ -310,6 +332,18 @@ function blocRaz(vue){
     : `<button class="btn ghost" data-raz="demande">Remettre la progression à zéro</button>`;
 }
 
+function multiQ(q, rep, lettres){
+  const n = Q.liste.length, r = Q.rep[Q.i];
+  return `<p class="multi">Une ou plusieurs réponses possibles</p>
+    <div class="stack">${q.opts.map((o,i)=>{ let cl="";
+      if(rep){ const pris = Q.choix.includes(i); if(o.ok) cl = pris?" good":" good miss"; else if(pris) cl=" wrong"; }
+      else if(Q.sel.has(i)) cl=" pick";
+      return `<button class="opt${cl}" data-sel="${i}" aria-pressed="${rep?Q.choix.includes(i):Q.sel.has(i)}" ${rep?"disabled":""}><span class="k">${lettres[i]}</span><span class="grow">${o.t}</span></button>`}).join("")}</div>
+    ${rep?`<div class="explain"><b>${r.bon?"Bonne réponse.":"Raté, il fallait cocher "+lettresDe(q,o=>o.ok)+"."}</b> ${q.e}</div>
+      <button class="btn" data-next="1">${Q.i+1<n?"Question suivante":"Voir mon score"}</button>`
+    :`<button class="btn" data-valider="1" ${Q.sel.size?"":"disabled"}>${Q.sel.size?"Valider":"Cocher au moins une réponse"}</button>`}`;
+}
+
 /* ---------- Écrans ---------- */
 const vues = {
   accueil(){
@@ -329,6 +363,7 @@ const vues = {
       <button data-mode="erreurs" data-back="accueil">${ic.erreur}Mes erreurs</button>
       <button data-mode="calculs" data-back="accueil">${ic.calcul}Calculs</button>
     </div>
+    ${EXAMS.length?`<button class="mode" data-mode="officiel-0" data-back="accueil"><span class="ic">${ic.examen}</span><span class="grow"><h3>${EXAMS[0].titre}</h3><p>${EXAMS[0].qcm.length} questions · ${EXAMS[0].duree} min · comme le jour J</p></span>${chev}</button>`:""}
     <section class="stack"><p class="eyebrow">Les 7 parties</p>
       ${PARTS.map(p=>{ const l=CHAPS.filter(c=>c.pid===p.id), c=compte(l), pret=l.filter(x=>aQcm(x.id)).length;
         return `<button class="part" style="--hue:var(--p${p.id})" data-go="partie-${p.id}">
@@ -399,15 +434,16 @@ const vues = {
     const bonne = q.opts.findIndex(o=>o.ok);
     return `<div class="top">${backBtn(Q.retour)}<p class="eyebrow grow">${esc(Q.titre)}</p></div>
     <div class="stack"><div class="qhead"><span>Question <span class="num">${Q.i+1}</span> sur <span class="num">${n}</span></span>
-      ${Q.exam?`<span>Examen blanc</span>`:`<span class="num">${pluriel(bons,"bonne")}</span>`}</div>
+      ${Q.fin?`<span class="num chrono" id="chrono">${mmss(Math.max(0,Math.ceil((Q.fin-Date.now())/1000)))}</span>`:Q.exam?`<span>Examen blanc</span>`:`<span class="num">${pluriel(bons,"bonne")}</span>`}</div>
       <div class="seg thin"><i class="s-ok" style="flex:${Q.i+(rep?1:0)||0.001}"></i><i class="s-non" style="flex:${n-Q.i-(rep?1:0)||0.001}"></i></div></div>
     <p class="sub">${c.pid.toUpperCase()}${c.n} · ${c.titre}</p>
     <p class="question">${q.q}</p>
     ${q.v?`<span class="tagv">À vérifier avec le formateur</span>`:""}
+    ${Q.multi?multiQ(q, rep, lettres):`
     <div class="stack">${q.opts.map((o,i)=>{ let cl=""; if(rep){ if(o.ok) cl=" good"; else if(i===Q.choix) cl=" wrong"; }
       return `<button class="opt${cl}" data-rep="${i}" ${rep?"disabled":""}><span class="k">${lettres[i]}</span><span class="grow">${o.t}</span></button>`}).join("")}</div>
     ${rep?`<div class="explain"><b>${Q.choix===bonne?"Bonne réponse.":"Raté, c'était la "+lettres[bonne]+"."}</b> ${q.e}</div>
-      <button class="btn" data-next="1">${Q.i+1<n?"Question suivante":"Voir mon score"}</button>`:""}`;
+      <button class="btn" data-next="1">${Q.i+1<n?"Question suivante":"Voir mon score"}</button>`:""}`}`;
   },
 
   resultat(){
@@ -416,9 +452,9 @@ const vues = {
     const mot = pct===100?"Sans faute.":pct>=80?"Solide.":pct>=50?"En bonne voie, quelques points à revoir.":"À retravailler avec les fiches.";
     return `<div class="top">${backBtn(Q.retour)}<p class="eyebrow">${esc(Q.titre)}</p></div>
     <section class="card score"><p class="eyebrow">Score</p><div class="v num">${bons}<small> / ${n}</small></div>
-      <p class="sub" style="margin-top:6px">${pct} % · ${mot}</p></section>
+      <p class="sub" style="margin-top:6px">${pct} % · ${mot}</p>${Q.source.opts.minutes?`<p class="sub">Temps utilisé : ${mmss(Math.min(Q.duree,Q.source.opts.minutes*60))} sur ${Q.source.opts.minutes} min</p>`:""}</section>
     ${rates.length?`<section class="stack"><p class="eyebrow">${pluriel(rates.length,"question")} à revoir</p>
-      ${rates.map(x=>`<div class="rev"><span class="q">${x.q.q}</span><span class="x">${x.q.opts[x.r.k].t}</span><span class="a">${x.q.opts.find(o=>o.ok).t}</span><span class="e">${x.q.e}</span>
+      ${rates.map(x=>`<div class="rev"><span class="q">${x.q.q}</span><span class="x">${repTexte(x.q,x.r)}</span><span class="a">${x.q.opts.filter(o=>o.ok).map(o=>o.t).join(" · ")}</span><span class="e">${x.q.e}</span>
         <button class="sub" style="font-weight:700;color:var(--accent)" data-go="chapitre-${x.q.cid}">Ouvrir la fiche ${x.q.cid.toUpperCase()}</button></div>`).join("")}</section>`:""}
     <button class="btn" data-rejouer="1">Recommencer</button>
     <button class="btn ghost" data-go="${Q.retour}">Terminer</button>`;
@@ -429,6 +465,8 @@ const vues = {
     const m=(mode,i,titre,d)=>`<button class="mode" data-mode="${mode}" data-back="quiz"><span class="ic">${ic[i]}</span><span class="grow"><h3>${titre}</h3><p>${d}</p></span>${chev}</button>`;
     return `<header class="hero"><h1 style="font-size:34px">Quiz</h1><p>${pluriel(t.length,"question")} disponibles</p></header>
     <section class="stack">
+      ${EXAMS.map((x,i)=>m("officiel-"+i,"examen",x.titre,x.qcm.length+" questions en "+x.duree+" min, réponses multiples, correction à la fin")).join("")}
+      ${EXAMS.map((x,i)=>m("entrainement-"+i,"livre","Le même, en entraînement","Sans chrono, correction après chaque question")).join("")}
       ${m("eclair","eclair","Quiz éclair","Choisir les chapitres et le nombre de questions")}
       ${m("erreurs","erreur","Mes erreurs",nbErr?pluriel(nbErr,"question")+" à retravailler":"Aucune erreur en attente")}
       ${m("calculs","calcul","Calculs de remboursement",pluriel(nbCalc,"cas chiffré")+" : régime obligatoire, complémentaire, reste à charge")}
@@ -492,6 +530,8 @@ function mode(b){
   else if(m==="erreurs"){ const pool = t.filter(q=>S.err.includes(q.id)); if(!pool.length){ Q={retour}; aller("vide"); } else lancer("Mes erreurs", retour, pool, 20); }
   else if(m==="calculs") lancer("Calculs de remboursement", retour, t.filter(q=>q.calc), 10);
   else if(m==="examen") lancer("Examen blanc", retour, t, 40, {exam:true});
+  else if(m.startsWith("officiel-")){ const x=EXAMS[+m.slice(9)]; lancer(x.titre, retour, banqueExam(x), 0, {exam:true, multi:true, minutes:x.duree}); }
+  else if(m.startsWith("entrainement-")){ const x=EXAMS[+m.slice(13)]; lancer(x.titre+" (entraînement)", retour, banqueExam(x), 0, {multi:true}); }
   else if(m==="partie"){ const p=b.dataset.part; lancer("Partie "+p.toUpperCase(), retour, banque(CHAPS.filter(c=>c.pid===p).map(c=>c.id)), 20); }
   else if(m==="chapitre"){ const c=chap(b.dataset.ch); lancer(nomCh(c), retour, banque([c.id]), 0, {chapitre:c.id}); }
 }
@@ -510,6 +550,10 @@ document.addEventListener("click", ev=>{
     if(l.every(id=>R.sel.has(id))) l.forEach(id=>R.sel.delete(id)); else l.forEach(id=>R.sel.add(id)); rendre(); }
   else if(d.demarrer){ const ids=[...R.sel], pool=banque(ids);
     lancer(ids.length===1 ? nomCh(chap(ids[0])) : "Quiz éclair", R.retour, pool, R.n); }
+  else if(d.sel!==undefined){ const i=+d.sel; Q.sel.has(i) ? Q.sel.delete(i) : Q.sel.add(i); rendre(); }
+  else if(d.valider){ repondre([...Q.sel].sort()); Q.sel = new Set();
+    if(Q.exam){ if(Q.i+1<Q.liste.length){ Q.i++; Q.choix=null; rendre(); document.getElementById("screen").scrollTop=0; } else terminer(); }
+    else rendre(); }
   else if(d.rep!==undefined){ repondre(+d.rep);
     if(Q.exam){ if(Q.i+1<Q.liste.length){ Q.i++; Q.choix=null; rendre(); document.getElementById("screen").scrollTop=0; } else terminer(); }
     else rendre(); }
